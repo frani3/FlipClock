@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flip Clock Stopwatch</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --card-w: 160px;
+    --card-h: 220px;
+    --font-size: 200px;
+    --bg: #0a0a0a;
+    --digit: #b0b0b0;
+    --radius: 14px;
+  }
+
+  body {
+    background: var(--bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Bebas Neue', sans-serif;
+    overflow: hidden;
+  }
+
+  .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+  }
+
+  .clock-row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .flip-group {
+    display: flex;
+    gap: 10px;
+  }
+
+  /* ── Flip Card ── */
+  .flip-card {
+    position: relative;
+    width: var(--card-w);
+    height: var(--card-h);
+    perspective: 600px;
+  }
+
+  /* Center notch */
+  .flip-card::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -3px;
+    right: -3px;
+    height: 3px;
+    transform: translateY(-50%);
+    background: var(--bg);
+    z-index: 10;
+  }
+
+  /* Drop shadow */
+  .flip-card::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 10%;
+    right: 10%;
+    height: 10px;
+    background: radial-gradient(ellipse, rgba(0,0,0,0.4) 0%, transparent 70%);
+    z-index: 0;
+  }
+
+  /* ── Static half panels ── */
+  .half {
+    position: absolute;
+    left: 0; right: 0;
+    height: 50%;
+    overflow: hidden;
+  }
+
+  .half.top {
+    top: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: linear-gradient(180deg, #252525 0%, #1d1d1d 100%);
+  }
+
+  .half.bottom {
+    bottom: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: linear-gradient(180deg, #1a1a1a 0%, #151515 100%);
+  }
+
+  /* The digit inside each half is absolutely positioned to be
+     visually centered across the FULL card height. Each half
+     clips its own portion. */
+  .half .digit {
+    position: absolute;
+    left: 0; right: 0;
+    height: var(--card-h);  /* full card height */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: var(--font-size);
+    color: var(--digit);
+    line-height: 1;
+  }
+
+  .half.top .digit {
+    top: 0;  /* top of digit container aligns with top of card */
+  }
+
+  .half.bottom .digit {
+    bottom: 0;  /* bottom of digit container aligns with bottom of card */
+  }
+
+  /* ── Flip animation panels ── */
+  .flip-top, .flip-bottom {
+    position: absolute;
+    left: 0; right: 0;
+    height: 50%;
+    overflow: hidden;
+    backface-visibility: hidden;
+  }
+
+  .flip-top {
+    top: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: linear-gradient(180deg, #252525 0%, #1d1d1d 100%);
+    z-index: 5;
+    transform-origin: bottom center;
+    transform: rotateX(0deg);
+  }
+
+  .flip-bottom {
+    bottom: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: linear-gradient(180deg, #1a1a1a 0%, #151515 100%);
+    z-index: 4;
+    transform-origin: top center;
+    transform: rotateX(90deg);
+  }
+
+  .flip-top .digit, .flip-bottom .digit {
+    position: absolute;
+    left: 0; right: 0;
+    height: var(--card-h);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: var(--font-size);
+    color: var(--digit);
+    line-height: 1;
+  }
+
+  .flip-top .digit { top: 0; }
+  .flip-bottom .digit { bottom: 0; }
+
+  /* Animations */
+  .flip-card.flipping .flip-top {
+    animation: flipDown 0.45s cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
+  }
+
+  .flip-card.flipping .flip-bottom {
+    animation: flipUp 0.45s cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
+    animation-delay: 0.22s;
+  }
+
+  @keyframes flipDown {
+    0%   { transform: rotateX(0deg); }
+    100% { transform: rotateX(-90deg); }
+  }
+
+  @keyframes flipUp {
+    0%   { transform: rotateX(90deg); }
+    100% { transform: rotateX(0deg); }
+  }
+
+  /* ── Labels ── */
+  .group-wrapper { text-align: center; }
+
+  .label {
+    color: #555;
+    font-size: 18px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    margin-top: 16px;
+  }
+
+  .separator {
+    font-size: 100px;
+    color: #555;
+    margin-top: -20px;
+    user-select: none;
+  }
+
+  /* ── Buttons ── */
+  .controls { display: flex; gap: 16px; }
+
+  .btn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 4px;
+    padding: 14px 44px;
+    border: none;
+    border-radius: 60px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    outline: none;
+    user-select: none;
+  }
+
+  .btn-start { background: #2ecc71; color: #0a0a0a; }
+  .btn-start:hover { background: #27ae60; transform: scale(1.04); }
+  .btn-pause { background: #e67e22; color: #0a0a0a; }
+  .btn-pause:hover { background: #d35400; transform: scale(1.04); }
+  .btn-reset { background: #1a1a1a; color: #888; border: 1px solid #333; }
+  .btn-reset:hover { background: #222; color: #aaa; transform: scale(1.04); }
+
+  /* ── Responsive ── */
+  @media (max-width: 800px) {
+    :root { --card-w: 100px; --card-h: 140px; --font-size: 130px; }
+    .separator { font-size: 60px; margin-top: -14px; }
+    .clock-row { gap: 14px; }
+    .flip-group { gap: 6px; }
+    .label { font-size: 14px; letter-spacing: 4px; }
+    .btn { font-size: 18px; padding: 12px 32px; }
+  }
+
+  @media (max-width: 480px) {
+    :root { --card-w: 70px; --card-h: 100px; --font-size: 90px; }
+    .separator { font-size: 44px; margin-top: -10px; }
+    .clock-row { gap: 10px; }
+    .flip-group { gap: 4px; }
+    .flip-card::before { left: -2px; right: -2px; height: 2px; }
+    .btn { font-size: 16px; padding: 10px 24px; letter-spacing: 3px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="clock-row">
+    <div class="group-wrapper">
+      <div class="flip-group">
+        <div class="flip-card" id="h-tens">
+          <div class="half top"><div class="digit">0</div></div>
+          <div class="half bottom"><div class="digit">0</div></div>
+        </div>
+        <div class="flip-card" id="h-ones">
+          <div class="half top"><div class="digit">0</div></div>
+          <div class="half bottom"><div class="digit">0</div></div>
+        </div>
+      </div>
+      <div class="label">Horas</div>
+    </div>
+
+    <div class="separator">:</div>
+
+    <div class="group-wrapper">
+      <div class="flip-group">
+        <div class="flip-card" id="m-tens">
+          <div class="half top"><div class="digit">0</div></div>
+          <div class="half bottom"><div class="digit">0</div></div>
+        </div>
+        <div class="flip-card" id="m-ones">
+          <div class="half top"><div class="digit">0</div></div>
+          <div class="half bottom"><div class="digit">0</div></div>
+        </div>
+      </div>
+      <div class="label">Minutos</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-start" id="startBtn" onclick="startStop()">Iniciar</button>
+    <button class="btn btn-reset" onclick="reset()">Reset</button>
+  </div>
+</div>
+
+<script>
+  let totalSeconds = 0;
+  let interval = null;
+  let running = false;
+
+  const cards = {
+    hTens: document.getElementById('h-tens'),
+    hOnes: document.getElementById('h-ones'),
+    mTens: document.getElementById('m-tens'),
+    mOnes: document.getElementById('m-ones'),
+  };
+
+  const current = { hTens: '0', hOnes: '0', mTens: '0', mOnes: '0' };
+
+  function flipTo(card, newVal, key) {
+    if (current[key] === newVal) return;
+    const oldVal = current[key];
+    current[key] = newVal;
+
+    // Clean previous flips
+    card.querySelectorAll('.flip-top, .flip-bottom').forEach(el => el.remove());
+    card.classList.remove('flipping');
+
+    const topHalf = card.querySelector('.half.top .digit');
+    const bottomHalf = card.querySelector('.half.bottom .digit');
+
+    // flip-top shows OLD value (rotates away)
+    const flipTop = document.createElement('div');
+    flipTop.className = 'flip-top';
+    flipTop.innerHTML = `<div class="digit">${oldVal}</div>`;
+
+    // flip-bottom shows NEW value (rotates into view)
+    const flipBottom = document.createElement('div');
+    flipBottom.className = 'flip-bottom';
+    flipBottom.innerHTML = `<div class="digit">${newVal}</div>`;
+
+    // Immediately update static top to new value (hidden behind flip-top)
+    topHalf.textContent = newVal;
+
+    card.appendChild(flipTop);
+    card.appendChild(flipBottom);
+
+    void card.offsetWidth;
+    card.classList.add('flipping');
+
+    setTimeout(() => {
+      bottomHalf.textContent = newVal;
+      card.classList.remove('flipping');
+      flipTop.remove();
+      flipBottom.remove();
+    }, 700);
+  }
+
+  function updateDisplay() {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const hStr = String(hours).padStart(2, '0');
+    const mStr = String(minutes).padStart(2, '0');
+
+    flipTo(cards.hTens, hStr[0], 'hTens');
+    flipTo(cards.hOnes, hStr[1], 'hOnes');
+    flipTo(cards.mTens, mStr[0], 'mTens');
+    flipTo(cards.mOnes, mStr[1], 'mOnes');
+  }
+
+  function startStop() {
+    const btn = document.getElementById('startBtn');
+    if (running) {
+      clearInterval(interval);
+      running = false;
+      btn.textContent = 'Continuar';
+      btn.className = 'btn btn-start';
+    } else {
+      running = true;
+      btn.textContent = 'Pausar';
+      btn.className = 'btn btn-pause';
+      interval = setInterval(() => {
+        totalSeconds += 60;
+        if (totalSeconds >= 360000) totalSeconds = 0;
+        updateDisplay();
+      }, 1000);
+    }
+  }
+
+  function reset() {
+    clearInterval(interval);
+    running = false;
+    totalSeconds = 0;
+    document.getElementById('startBtn').textContent = 'Iniciar';
+    document.getElementById('startBtn').className = 'btn btn-start';
+    updateDisplay();
+  }
+
+  updateDisplay();
+</script>
+
+</body>
+</html>
